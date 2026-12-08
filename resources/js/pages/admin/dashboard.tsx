@@ -2,8 +2,14 @@ import { Head, Link } from '@inertiajs/react';
 import {
     AlertTriangle,
     ArrowRight,
+    ArrowUpRight,
+    Clock3,
+    Package,
     PackagePlus,
     ShoppingBag,
+    TrendingUp,
+    Users,
+    Wallet,
 } from 'lucide-react';
 import { formatBdt } from '@/lib/money';
 import AdminLayout from '@/layouts/AdminLayout';
@@ -47,41 +53,53 @@ export default function AdminDashboard({
 }) {
     const cards = [
         {
-            label: 'Products',
-            value: stats.products,
-            tone: 'from-leaf to-leaf-deep',
-            note: 'Live catalog',
-        },
-        {
-            label: 'Orders',
-            value: stats.orders,
-            tone: 'from-ink to-[#1a4550]',
-            note: 'All time',
-        },
-        {
-            label: 'Pending',
-            value: stats.pending_orders,
-            tone: 'from-coral to-coral-deep',
-            note: 'Needs action',
-        },
-        {
-            label: 'Customers',
-            value: stats.customers,
-            tone: 'from-[#2a6f7a] to-ink',
-            note: 'Registered',
-        },
-        {
             label: 'Sales',
             value: formatBdt(stats.revenue),
-            tone: 'from-sun to-[#f0a83a]',
+            tone: 'from-[#ffb23d] via-[#ffa11f] to-[#f08a1c]',
             note: 'Selling price × qty',
+            icon: Wallet,
+            href: '/admin/reports/sales',
             dark: true,
         },
         {
             label: 'Profit',
             value: formatBdt(stats.profit),
-            tone: 'from-leaf to-[#2a6f7a]',
+            tone: 'from-[#27a98a] via-[#1f8a70] to-[#16665a]',
             note: 'Sales − cost price',
+            icon: TrendingUp,
+            href: '/admin/reports/sales',
+        },
+        {
+            label: 'Orders',
+            value: stats.orders,
+            tone: 'from-[#235a69] via-[#17414c] to-[#0f2f38]',
+            note: 'All time',
+            icon: ShoppingBag,
+            href: '/admin/orders',
+        },
+        {
+            label: 'Pending',
+            value: stats.pending_orders,
+            tone: 'from-[#ff8a73] via-[#ff6b57] to-[#e24d3b]',
+            note: 'Needs action',
+            icon: Clock3,
+            href: '/admin/orders?status=pending',
+        },
+        {
+            label: 'Products',
+            value: stats.products,
+            tone: 'from-[#3fbf9f] via-[#2aa085] to-[#1f8a70]',
+            note: 'Live catalog',
+            icon: Package,
+            href: '/admin/products',
+        },
+        {
+            label: 'Customers',
+            value: stats.customers,
+            tone: 'from-[#3a8fa0] via-[#2a6f7a] to-[#1b4f5c]',
+            note: 'Registered',
+            icon: Users,
+            href: '/admin/reports/customers',
         },
     ];
 
@@ -114,35 +132,64 @@ export default function AdminDashboard({
                 </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-                {cards.map((card) => (
-                    <div
-                        key={card.label}
-                        className={`rounded-[1.35rem] bg-gradient-to-br ${card.tone} p-4 text-white shadow-[0_18px_40px_-28px_rgba(18,50,58,0.55)]`}
-                    >
-                        <p
-                            className={`text-[11px] tracking-[0.16em] uppercase ${
-                                card.dark ? 'text-ink/55' : 'text-white/65'
-                            }`}
-                        >
-                            {card.label}
-                        </p>
-                        <p
-                            className={`font-display mt-2 text-3xl leading-none ${
+            <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-3">
+                {cards.map((card) => {
+                    const Icon = card.icon;
+                    const muted = card.dark ? 'text-ink/60' : 'text-white/70';
+
+                    return (
+                        <Link
+                            key={card.label}
+                            href={card.href}
+                            className={`group relative isolate overflow-hidden rounded-[1.6rem] bg-gradient-to-br ${card.tone} p-5 shadow-[0_22px_44px_-26px_rgba(12,36,43,0.7)] ring-1 ring-white/20 transition duration-300 hover:-translate-y-1 hover:shadow-[0_28px_50px_-24px_rgba(12,36,43,0.8)] ${
                                 card.dark ? 'text-ink' : 'text-white'
                             }`}
                         >
-                            {card.value}
-                        </p>
-                        <p
-                            className={`mt-3 text-xs ${
-                                card.dark ? 'text-ink/60' : 'text-white/65'
-                            }`}
-                        >
-                            {card.note}
-                        </p>
-                    </div>
-                ))}
+                            {/* soft decorative circles */}
+                            <span className="pointer-events-none absolute -top-10 -right-8 -z-10 size-36 rounded-full bg-white/15 blur-[1px] transition duration-500 group-hover:scale-110" />
+                            <span className="pointer-events-none absolute -right-2 -bottom-14 -z-10 size-32 rounded-full bg-white/10" />
+
+                            <div className="flex items-start justify-between gap-3">
+                                <p
+                                    className={`text-[11px] font-semibold tracking-[0.18em] uppercase ${muted}`}
+                                >
+                                    {card.label}
+                                </p>
+                                <span
+                                    className={`flex size-10 items-center justify-center rounded-2xl backdrop-blur-sm ${
+                                        card.dark
+                                            ? 'bg-ink/10 text-ink'
+                                            : 'bg-white/20 text-white'
+                                    }`}
+                                >
+                                    <Icon
+                                        className="size-5"
+                                        strokeWidth={2.1}
+                                    />
+                                </span>
+                            </div>
+
+                            <p className="font-display mt-4 text-4xl leading-none tabular-nums sm:text-[2.6rem]">
+                                {card.value}
+                            </p>
+
+                            <div className="mt-5 flex items-center justify-between gap-2">
+                                <span
+                                    className={`rounded-full px-3 py-1 text-xs font-medium ${
+                                        card.dark
+                                            ? 'bg-ink/10 text-ink/70'
+                                            : 'bg-white/15 text-white/85'
+                                    }`}
+                                >
+                                    {card.note}
+                                </span>
+                                <ArrowUpRight
+                                    className={`size-4 transition duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${muted}`}
+                                />
+                            </div>
+                        </Link>
+                    );
+                })}
             </div>
 
             <div className="mt-6 overflow-hidden rounded-[1.5rem] border border-line bg-white">
