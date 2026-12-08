@@ -30,6 +30,7 @@ export type ProductCardData = {
     name: string;
     slug: string;
     brand?: string | null;
+    sku?: string | null;
     age_range?: string | null;
     price: number | string;
     compare_at_price?: number | string | null;
@@ -223,7 +224,7 @@ export function ProductCard({
                 </Link>
 
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <p className="text-base font-bold text-ink">
+                    <p className="text-[20px] leading-tight font-bold text-ink">
                         {formatBdt(product.price)}
                     </p>
                     {onSale && (

@@ -264,7 +264,7 @@ export default function StoreLayout({ children }: PropsWithChildren) {
                         <span className="inline-flex items-center gap-1.5 pr-4">
                             <Truck className="size-4 shrink-0" />
                             {topbar?.announcement_1 ??
-                                'Free Delivery on Orders Above ৳1,000'}
+                                'Free Delivery on Orders Above BDT 1,000'}
                         </span>
                         <span className="hidden items-center gap-1.5 px-4 md:inline-flex">
                             <ShieldCheck className="size-4" />

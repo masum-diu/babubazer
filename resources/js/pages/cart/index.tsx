@@ -114,6 +114,7 @@ export default function CartIndex({ cart }: { cart: Cart }) {
                                                 defaultValue={item.quantity}
                                                 className="w-20 rounded-full border border-line px-3 py-2 text-center text-sm"
                                                 onChange={(e) =>
+                                                    e.target.value !== '' &&
                                                     router.patch(
                                                         `/cart/${item.id}`,
                                                         {

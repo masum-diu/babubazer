@@ -60,6 +60,7 @@ class ProductVariantSync
                     }
                 }
 
+                $newImageIds = [];
                 $uploadKey = "color_images_{$tempKey}";
                 if ($request->hasFile($uploadKey)) {
                     $files = $request->file($uploadKey);
@@ -79,6 +80,24 @@ class ProductVariantSync
                             'sort_order' => 1000 + (int) $fileSort,
                         ]);
                         $keepImageIds[] = $image->id;
+                        $newImageIds[(int) $fileSort] = $image->id;
+                    }
+                }
+
+                // Apply the order chosen in the form (e:<id> saved, n:<i> new).
+                foreach (array_values($colorData['image_order'] ?? []) as $position => $token) {
+                    $imageId = null;
+                    if (is_string($token) && str_starts_with($token, 'e:')) {
+                        $imageId = (int) substr($token, 2);
+                    } elseif (is_string($token) && str_starts_with($token, 'n:')) {
+                        $imageId = $newImageIds[(int) substr($token, 2)] ?? null;
+                    }
+
+                    if ($imageId) {
+                        ProductColorImage::query()
+                            ->where('product_color_id', $color->id)
+                            ->whereKey($imageId)
+                            ->update(['sort_order' => $position]);
                     }
                 }
 
@@ -166,11 +185,17 @@ class ProductVariantSync
             if ($colors->isNotEmpty() && $sizes->isNotEmpty()) {
                 foreach ($colorMap as $colorKey => $color) {
                     foreach ($sizeMap as $sizeKey => $size) {
+                        // Each color has its own sizes: only create the
+                        // combinations the form actually sent.
+                        if (! array_key_exists($colorKey.'|'.$sizeKey, $stockLookup)) {
+                            continue;
+                        }
+
                         ProductVariant::create([
                             'product_id' => $product->id,
                             'product_color_id' => $color->id,
                             'product_size_id' => $size->id,
-                            'stock' => $stockLookup[$colorKey.'|'.$sizeKey] ?? 0,
+                            'stock' => $stockLookup[$colorKey.'|'.$sizeKey],
                         ]);
                     }
                 }

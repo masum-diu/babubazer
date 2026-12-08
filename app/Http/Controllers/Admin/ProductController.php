@@ -13,6 +13,7 @@ use App\Support\ProductVariantSync;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -83,6 +84,10 @@ class ProductController extends Controller
             unset($data['image']);
         }
 
+        if ($request->hasFile('size_guide_image')) {
+            $data['size_guide_image'] = ImageUpload::store($request->file('size_guide_image'), 'products/size-guides');
+        }
+
         $product = Product::create($data);
         ProductVariantSync::sync($product, $request);
         StockService::logTotal($product, 0, 'initial', 'Product created', $request->user()?->id);
@@ -99,7 +104,7 @@ class ProductController extends Controller
         ]);
 
         return Inertia::render('admin/products/form', [
-            'product' => $product,
+            'product' => $product->makeVisible('cost_price'),
             'categories' => $this->categoryOptions(),
             'attributeColors' => $this->attributeColors(),
             'attributeSizes' => $this->attributeSizes(),
@@ -122,6 +127,14 @@ class ProductController extends Controller
             unset($data['image']);
         }
 
+        if ($request->hasFile('size_guide_image')) {
+            ImageUpload::delete($product->size_guide_image);
+            $data['size_guide_image'] = ImageUpload::store($request->file('size_guide_image'), 'products/size-guides');
+        } elseif ($request->boolean('remove_size_guide')) {
+            ImageUpload::delete($product->size_guide_image);
+            $data['size_guide_image'] = null;
+        }
+
         $stockBefore = (int) $product->stock;
         $product->update($data);
         ProductVariantSync::sync($product->fresh(), $request);
@@ -133,6 +146,7 @@ class ProductController extends Controller
     public function destroy(Product $product): RedirectResponse
     {
         ImageUpload::delete($product->image);
+        ImageUpload::delete($product->size_guide_image);
         $product->delete();
 
         return back()->with('success', 'Product deleted');
@@ -144,18 +158,35 @@ class ProductController extends Controller
             'category_id' => ['required', 'exists:categories,id'],
             'name' => ['required', 'string', 'max:180'],
             'description' => ['nullable', 'string'],
-            'brand' => ['nullable', 'string', 'max:100'],
+            'sku' => [
+                'nullable',
+                'string',
+                'max:50',
+                Rule::unique('products', 'sku')->ignore($request->route('product')),
+            ],
             'age_range' => ['nullable', 'string', 'max:50'],
+            'cost_price' => ['nullable', 'numeric', 'min:0'],
             'price' => ['required', 'numeric', 'min:0'],
             'compare_at_price' => ['nullable', 'numeric', 'min:0'],
             'stock' => ['required', 'integer', 'min:0'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:1024'],
+            'size_guide_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_size_guide' => ['sometimes', 'boolean'],
             'is_featured' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
             'colors_json' => ['nullable', 'string'],
             'sizes_json' => ['nullable', 'string'],
             'stocks_json' => ['nullable', 'string'],
         ]);
+
+        $data['sku'] = filled($data['sku'] ?? null) ? trim($data['sku']) : null;
+        if ($data['sku'] === null && $request->route('product')) {
+            unset($data['sku']); // keep the existing SKU when left blank on edit
+        }
+
+        if (($data['cost_price'] ?? null) === '') {
+            $data['cost_price'] = null;
+        }
 
         if (($data['compare_at_price'] ?? null) === '' || ($data['compare_at_price'] ?? null) === null) {
             $data['compare_at_price'] = null;
@@ -171,6 +202,8 @@ class ProductController extends Controller
         );
 
         unset($data['colors_json'], $data['sizes_json'], $data['stocks_json']);
+        // Size guide upload/removal are handled in store() and update().
+        unset($data['size_guide_image'], $data['remove_size_guide']);
 
         return $data;
     }

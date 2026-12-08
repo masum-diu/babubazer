@@ -66,7 +66,7 @@ class SiteDefaults
             'featured_title' => "Today's picks",
             'promises_eyebrow' => 'Why BabuuBazaar',
             'promises_title' => 'Easy, safe shopping for little ones',
-            'promise_1_title' => 'Free delivery over ৳2000',
+            'promise_1_title' => 'Free delivery over BDT 2000',
             'promise_1_text' => 'Shipping free on larger orders',
             'promise_2_title' => 'Cash on delivery',
             'promise_2_text' => 'Pay in cash when your order arrives',
@@ -137,7 +137,7 @@ class SiteDefaults
     public static function topbar(): array
     {
         return [
-            'announcement_1' => 'Free Delivery on Orders Above ৳1,000',
+            'announcement_1' => 'Free Delivery on Orders Above BDT 1,000',
             'announcement_2' => 'Easy Exchange',
             'announcement_3' => '24/7 Support',
             'facebook_url' => '',

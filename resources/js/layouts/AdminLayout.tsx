@@ -29,7 +29,7 @@ const links = [
     },
     {
         href: '/admin/products',
-        label: 'Catalog',
+        label: 'Products',
         hint: 'Items',
         icon: Package,
     },
@@ -53,7 +53,7 @@ const links = [
     },
     {
         href: '/admin/categories',
-        label: 'Groups',
+        label: 'Categories',
         hint: 'Tree',
         icon: FolderTree,
     },

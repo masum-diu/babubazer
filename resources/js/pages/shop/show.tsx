@@ -4,10 +4,12 @@ import {
     ArrowRight,
     Minus,
     Plus,
+    Ruler,
     ShoppingBag,
     Sparkles,
+    X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ProductCard, type ProductCardData } from '@/components/ProductCard';
 import { formatBdt } from '@/lib/money';
 import StoreLayout from '@/layouts/StoreLayout';
@@ -31,6 +33,7 @@ type Product = ProductCardData & {
     description?: string | null;
     stock: number;
     gallery?: string[] | null;
+    size_guide_image?: string | null;
     colors?: ProductColor[];
     sizes?: ProductSize[];
     variants?: ProductVariant[];
@@ -50,7 +53,36 @@ export default function ProductShow({
     const [colorId, setColorId] = useState<number | null>(
         colors[0]?.id ?? null,
     );
-    const [sizeId, setSizeId] = useState<number | null>(sizes[0]?.id ?? null);
+    // Each color can offer its own set of sizes.
+    const sizesForColor = (id: number | null) =>
+        id
+            ? sizes.filter((size) =>
+                  variants.some(
+                      (variant) =>
+                          variant.product_color_id === id &&
+                          variant.product_size_id === size.id,
+                  ),
+              )
+            : sizes;
+    const firstSizeFor = (id: number | null) => {
+        const list = sizesForColor(id);
+        return (
+            list.find((size) =>
+                variants.some(
+                    (variant) =>
+                        (id ? variant.product_color_id === id : true) &&
+                        variant.product_size_id === size.id &&
+                        variant.stock > 0,
+                ),
+            ) ??
+            list[0] ??
+            null
+        );
+    };
+
+    const [sizeId, setSizeId] = useState<number | null>(
+        firstSizeFor(colors[0]?.id ?? null)?.id ?? null,
+    );
     const [activeImage, setActiveImage] = useState(0);
 
     const selectedColor = colors.find((color) => color.id === colorId) || null;
@@ -58,16 +90,52 @@ export default function ProductShow({
     const gallery = useMemo(() => {
         const colorImages =
             selectedColor?.images?.map((image) => image.path) || [];
+
+        // Products with colors show every color's images (selected color
+        // first); the main image is not used on the product page for them.
+        if (colors.length > 0) {
+            const otherImages = colors
+                .filter((color) => color.id !== selectedColor?.id)
+                .flatMap(
+                    (color) => color.images?.map((image) => image.path) || [],
+                );
+
+            return [...new Set([...colorImages, ...otherImages])];
+        }
+
         return [
             ...new Set(
-                [
-                    ...colorImages,
-                    ...(product.gallery || []),
-                    product.image,
-                ].filter((image): image is string => Boolean(image)),
+                [...(product.gallery || []), product.image].filter(
+                    (image): image is string => Boolean(image),
+                ),
             ),
         ];
-    }, [selectedColor, product.gallery, product.image]);
+    }, [colors, selectedColor, product.gallery, product.image]);
+
+    // Swipe / drag left-right on the big image to change picture.
+    const swipeStart = useRef<number | null>(null);
+    const onSwipeStart = (x: number) => {
+        swipeStart.current = x;
+    };
+    const onSwipeEnd = (x: number) => {
+        if (swipeStart.current === null) return;
+        const distance = x - swipeStart.current;
+        swipeStart.current = null;
+        if (Math.abs(distance) < 40) return;
+        if (distance < 0) showNextImage();
+        else showPreviousImage();
+    };
+
+    // Size guide popup.
+    const [guideOpen, setGuideOpen] = useState(false);
+    useEffect(() => {
+        if (!guideOpen) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setGuideOpen(false);
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [guideOpen]);
 
     const showPreviousImage = () => {
         setActiveImage((current) =>
@@ -118,9 +186,15 @@ export default function ProductShow({
     });
 
     const selectColor = (id: number) => {
+        const nextSize = firstSizeFor(id)?.id ?? null;
         setColorId(id);
+        setSizeId(nextSize);
         setActiveImage(0);
-        form.setData('product_color_id', id);
+        form.setData((data) => ({
+            ...data,
+            product_color_id: id,
+            product_size_id: nextSize,
+        }));
     };
 
     const selectSize = (id: number) => {
@@ -136,6 +210,38 @@ export default function ProductShow({
     return (
         <StoreLayout>
             <Head title={product.name} />
+
+            {guideOpen && product.size_guide_image && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Size guide"
+                    onClick={() => setGuideOpen(false)}
+                >
+                    <div
+                        className="relative max-h-full w-full max-w-2xl overflow-auto rounded-2xl bg-white p-3 shadow-2xl"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <button
+                            type="button"
+                            aria-label="Close size guide"
+                            onClick={() => setGuideOpen(false)}
+                            className="absolute top-3 right-3 inline-flex size-9 items-center justify-center rounded-full bg-white/90 text-ink shadow ring-1 ring-line transition hover:bg-mist"
+                        >
+                            <X className="h-4 w-4" />
+                        </button>
+                        <p className="mb-2 px-1 text-sm font-semibold text-ink">
+                            Size guide
+                        </p>
+                        <img
+                            src={product.size_guide_image}
+                            alt="Size guide"
+                            className="mx-auto max-h-[80vh] w-full object-contain"
+                        />
+                    </div>
+                </div>
+            )}
 
             <div className="relative overflow-hidden">
                 <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_8%,rgba(255,200,87,0.16),transparent_28%),radial-gradient(circle_at_88%_12%,rgba(31,138,112,0.12),transparent_30%)]" />
@@ -161,20 +267,34 @@ export default function ProductShow({
                             </>
                         )}
                         <span>/</span>
-                        <span className="truncate text-ink">
+                        <span className="max-w-full min-w-0 truncate text-ink">
                             {product.name}
                         </span>
                     </div>
                 </div>
 
-                <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-8 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 lg:px-8 lg:py-12">
-                    <div className="space-y-4">
-                        <div className="group relative overflow-hidden rounded-2xl bg-white ring-1 ring-line/60">
+                <div className="relative mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-6 sm:gap-8 sm:px-6 sm:py-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 lg:px-8 lg:py-12">
+                    <div className="min-w-0 space-y-4">
+                        <div
+                            className="group relative touch-pan-y overflow-hidden rounded-2xl bg-white ring-1 ring-line/60 select-none"
+                            onTouchStart={(e) =>
+                                onSwipeStart(e.touches[0].clientX)
+                            }
+                            onTouchEnd={(e) =>
+                                onSwipeEnd(e.changedTouches[0].clientX)
+                            }
+                            onMouseDown={(e) => onSwipeStart(e.clientX)}
+                            onMouseUp={(e) => onSwipeEnd(e.clientX)}
+                            onMouseLeave={() => {
+                                swipeStart.current = null;
+                            }}
+                        >
                             {gallery[activeImage] ? (
                                 <img
                                     key={gallery[activeImage]}
                                     src={gallery[activeImage]}
                                     alt={product.name}
+                                    draggable={false}
                                     className="aspect-square w-full object-cover"
                                 />
                             ) : (
@@ -216,7 +336,7 @@ export default function ProductShow({
                         </div>
 
                         {gallery.length > 1 && (
-                            <div className="flex gap-2.5 overflow-x-auto">
+                            <div className="flex max-w-full gap-2.5 overflow-x-auto pb-1">
                                 {gallery.map((src, index) => (
                                     <button
                                         key={`${src}-${index}`}
@@ -241,13 +361,17 @@ export default function ProductShow({
                         )}
                     </div>
 
-                    <div className="lg:sticky lg:top-28 lg:self-start">
+                    <div className="min-w-0 lg:sticky lg:top-28 lg:self-start">
                         <div className="space-y-6">
                             <div>
-                                {(product.brand || product.age_range) && (
+                                {(product.sku || product.age_range) && (
                                     <p className="inline-flex items-center gap-2 text-xs tracking-[0.18em] text-leaf uppercase">
                                         <Sparkles className="h-3.5 w-3.5" />
-                                        {[product.brand, product.age_range]
+                                        {[
+                                            product.sku &&
+                                                `SKU: ${product.sku}`,
+                                            product.age_range,
+                                        ]
                                             .filter(Boolean)
                                             .join(' · ')}
                                     </p>
@@ -335,11 +459,25 @@ export default function ProductShow({
 
                             {sizes.length > 0 && (
                                 <div>
-                                    <p className="text-sm font-medium text-ink">
-                                        Size
-                                    </p>
+                                    <div className="flex items-center justify-between gap-3">
+                                        <p className="text-sm font-medium text-ink">
+                                            Size
+                                        </p>
+                                        {product.size_guide_image && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setGuideOpen(true)
+                                                }
+                                                className="inline-flex items-center gap-1.5 rounded-full border border-leaf/40 px-3 py-1.5 text-xs font-semibold text-leaf-deep transition hover:bg-leaf hover:text-white"
+                                            >
+                                                <Ruler className="h-3.5 w-3.5" />
+                                                Size guide
+                                            </button>
+                                        )}
+                                    </div>
                                     <div className="mt-3 flex flex-wrap gap-2">
-                                        {sizes.map((size) => {
+                                        {sizesForColor(colorId).map((size) => {
                                             const stockForSize =
                                                 variants.find((variant) => {
                                                     const colorOk = colorId
@@ -361,7 +499,7 @@ export default function ProductShow({
                                                     onClick={() =>
                                                         selectSize(size.id)
                                                     }
-                                                    className={`min-w-12 rounded-full px-4 py-2.5 text-sm font-medium transition ${
+                                                    className={`min-h-11 min-w-12 rounded-full px-4 py-2.5 text-sm font-medium transition ${
                                                         sizeId === size.id
                                                             ? 'bg-leaf text-white shadow-md shadow-leaf/30'
                                                             : 'bg-white text-ink ring-1 ring-line hover:ring-leaf'

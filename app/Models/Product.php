@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Product extends Model
 {
@@ -13,20 +14,39 @@ class Product extends Model
         'name',
         'slug',
         'description',
-        'brand',
+        'sku',
+        'cost_price',
         'age_range',
         'price',
         'compare_at_price',
         'stock',
         'image',
+        'size_guide_image',
         'gallery',
         'is_featured',
         'is_active',
     ];
 
+    protected static function booted(): void
+    {
+        static::creating(function (Product $product): void {
+            if (blank($product->sku)) {
+                do {
+                    $sku = 'SKU-'.strtoupper(Str::random(8));
+                } while (static::query()->where('sku', $sku)->exists());
+
+                $product->sku = $sku;
+            }
+        });
+    }
+
+    /** Internal only — never serialised to the storefront. */
+    protected $hidden = ['cost_price'];
+
     protected function casts(): array
     {
         return [
+            'cost_price' => 'decimal:2',
             'price' => 'decimal:2',
             'compare_at_price' => 'decimal:2',
             'stock' => 'integer',
