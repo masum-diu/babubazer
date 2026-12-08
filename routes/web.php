@@ -6,11 +6,14 @@ use App\Http\Controllers\Admin\AttributeColorController as AdminColorController;
 use App\Http\Controllers\Admin\AttributeSizeController as AdminSizeController;
 use App\Http\Controllers\Admin\BulkProductController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
+use App\Http\Controllers\Admin\CustomerReportController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\InvoiceReportController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\SalesReportController;
+use App\Http\Controllers\Admin\StockReportController;
 use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\SitePageController as AdminSitePageController;
 use App\Http\Controllers\AuthController;
@@ -115,6 +118,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::patch('/orders/{order}', [AdminOrderController::class, 'update'])->name('orders.update');
     Route::get('/reports/sales/export', [SalesReportController::class, 'export'])->name('reports.sales.export');
     Route::get('/reports/sales', [SalesReportController::class, 'index'])->name('reports.sales');
+    Route::get('/reports/invoices/export', [InvoiceReportController::class, 'export'])->name('reports.invoices.export');
+    Route::get('/reports/invoices', [InvoiceReportController::class, 'index'])->name('reports.invoices');
+    Route::get('/reports/customers', [CustomerReportController::class, 'index'])->name('reports.customers');
+    Route::get('/reports/stock/export', [StockReportController::class, 'export'])->name('reports.stock.export');
+    Route::get('/reports/stock', [StockReportController::class, 'index'])->name('reports.stock');
 
     Route::get('/pages', [AdminSitePageController::class, 'edit'])->name('pages.edit');
     Route::put('/pages/{page}', [AdminSitePageController::class, 'update'])->name('pages.update');

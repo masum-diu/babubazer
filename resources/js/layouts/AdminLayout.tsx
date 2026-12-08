@@ -2,6 +2,7 @@ import { Link, useForm, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
     ChartColumn,
+    ChevronDown,
     FileSpreadsheet,
     FileText,
     FolderTree,
@@ -20,7 +21,21 @@ import {
 import { type PropsWithChildren, useState } from 'react';
 import { FlashBanner } from '@/components/FlashBanner';
 
-const links = [
+type NavLink = {
+    href: string;
+    label: string;
+    hint: string;
+    icon: typeof Package;
+};
+type NavGroup = {
+    label: string;
+    hint: string;
+    icon: typeof Package;
+    basePath: string;
+    children: Array<{ href: string; label: string }>;
+};
+
+const links: Array<NavLink | NavGroup> = [
     {
         href: '/admin/dashboard',
         label: 'Overview',
@@ -76,10 +91,16 @@ const links = [
         icon: ShoppingBag,
     },
     {
-        href: '/admin/reports/sales',
-        label: 'Sales report',
-        hint: 'Report',
+        label: 'Reports',
+        hint: 'Data',
         icon: ChartColumn,
+        basePath: '/admin/reports',
+        children: [
+            { href: '/admin/reports/invoices', label: 'Invoice report' },
+            { href: '/admin/reports/customers', label: 'Customer report' },
+            { href: '/admin/reports/sales', label: 'Sales report' },
+            { href: '/admin/reports/stock', label: 'Stock report' },
+        ],
     },
     {
         href: '/admin/pages',
@@ -114,7 +135,11 @@ export default function AdminLayout({
     backLabel?: string;
 }>) {
     const page = usePage();
-    const { name: appName, auth, navbar } = page.props as {
+    const {
+        name: appName,
+        auth,
+        navbar,
+    } = page.props as {
         name: string;
         navbar?: { brand_name?: string };
         auth?: { user?: { name?: string } | null };
@@ -123,10 +148,78 @@ export default function AdminLayout({
     const pathname = page.url.split('?')[0];
     const logout = useForm({});
     const [menuOpen, setMenuOpen] = useState(false);
+    const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
+        Reports: pathname.startsWith('/admin/reports'),
+    });
 
     const NavLinks = ({ onNavigate }: { onNavigate?: () => void }) => (
         <nav className="space-y-1.5">
             {links.map((link) => {
+                if ('children' in link) {
+                    const GroupIcon = link.icon;
+                    const groupActive = pathname.startsWith(link.basePath);
+                    const open = openGroups[link.label] ?? groupActive;
+
+                    return (
+                        <div key={link.label}>
+                            <button
+                                type="button"
+                                aria-expanded={open}
+                                onClick={() =>
+                                    setOpenGroups((prev) => ({
+                                        ...prev,
+                                        [link.label]: !open,
+                                    }))
+                                }
+                                className={`group flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-left text-sm transition ${
+                                    groupActive && !open
+                                        ? 'bg-leaf text-white'
+                                        : 'text-white/70 hover:bg-white/8 hover:text-white'
+                                }`}
+                            >
+                                <GroupIcon
+                                    className="h-4 w-4 shrink-0"
+                                    strokeWidth={2}
+                                />
+                                <span className="min-w-0 flex-1 font-medium">
+                                    {link.label}
+                                </span>
+                                <ChevronDown
+                                    className={`h-4 w-4 shrink-0 transition-transform ${
+                                        open ? 'rotate-180' : ''
+                                    }`}
+                                />
+                            </button>
+
+                            {open && (
+                                <div className="mt-1.5 ml-5 space-y-1 border-l border-white/15 pl-3">
+                                    {link.children.map((child) => {
+                                        const childActive = isActive(
+                                            pathname,
+                                            child.href,
+                                        );
+
+                                        return (
+                                            <Link
+                                                key={child.href}
+                                                href={child.href}
+                                                onClick={onNavigate}
+                                                className={`block rounded-xl px-3 py-2.5 text-sm transition ${
+                                                    childActive
+                                                        ? 'bg-leaf font-medium text-white'
+                                                        : 'text-white/65 hover:bg-white/8 hover:text-white'
+                                                }`}
+                                            >
+                                                {child.label}
+                                            </Link>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </div>
+                    );
+                }
+
                 const active = isActive(pathname, link.href);
                 const Icon = link.icon;
                 return (

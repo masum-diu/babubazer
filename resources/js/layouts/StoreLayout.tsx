@@ -15,7 +15,7 @@ import {
     User,
     X,
 } from 'lucide-react';
-import { type PropsWithChildren, useState } from 'react';
+import { type PropsWithChildren, useEffect, useState } from 'react';
 import { FlashBanner } from '@/components/FlashBanner';
 import {
     FacebookIcon,
@@ -153,6 +153,29 @@ export default function StoreLayout({ children }: PropsWithChildren) {
     const { url } = usePage();
     const name = navbar?.brand_name || appName;
     const [menuOpen, setMenuOpen] = useState(false);
+
+    // Topbar messages; on phones they rotate one at a time.
+    const announcements = [
+        {
+            Icon: Truck,
+            text:
+                topbar?.announcement_1 ??
+                'Free Delivery on Orders Above BDT 1,000',
+        },
+        { Icon: ShieldCheck, text: topbar?.announcement_2 ?? 'Easy Exchange' },
+        { Icon: Headset, text: topbar?.announcement_3 ?? '24/7 Support' },
+    ].filter((item) => item.text);
+    const [announcementIndex, setAnnouncementIndex] = useState(0);
+    useEffect(() => {
+        if (announcements.length < 2) return;
+        const timer = window.setInterval(
+            () => setAnnouncementIndex((i) => i + 1),
+            3500,
+        );
+        return () => window.clearInterval(timer);
+    }, [announcements.length]);
+    const mobileAnnouncement =
+        announcements[announcementIndex % Math.max(1, announcements.length)];
     const searchForm = useForm({ q: '' });
     const logout = useForm({});
     const leaveGuest = useForm({});
@@ -167,7 +190,9 @@ export default function StoreLayout({ children }: PropsWithChildren) {
         activeCategory !== null &&
         (activeCategory === category.slug ||
             Boolean(
-                category.children?.some((child) => child.slug === activeCategory),
+                category.children?.some(
+                    (child) => child.slug === activeCategory,
+                ),
             ));
     const shopActive = path === '/shop' && !activeCategory;
     const subLink = (slug: string, base: string) =>
@@ -260,7 +285,19 @@ export default function StoreLayout({ children }: PropsWithChildren) {
             {/* Top announcement bar */}
             <div className="bg-sky text-xs text-ink">
                 <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-2 sm:px-6 lg:px-8">
-                    <div className="flex min-w-0 items-center divide-x divide-ink/20">
+                    {mobileAnnouncement && (
+                        <p
+                            key={announcementIndex % announcements.length}
+                            className="flex min-w-0 flex-1 items-center justify-center gap-1.5 text-center leading-snug font-medium md:hidden"
+                        >
+                            <mobileAnnouncement.Icon className="size-4 shrink-0" />
+                            <span className="min-w-0">
+                                {mobileAnnouncement.text}
+                            </span>
+                        </p>
+                    )}
+
+                    <div className="hidden min-w-0 items-center divide-x divide-ink/20 md:flex">
                         <span className="inline-flex items-center gap-1.5 pr-4">
                             <Truck className="size-4 shrink-0" />
                             {topbar?.announcement_1 ??
@@ -318,10 +355,7 @@ export default function StoreLayout({ children }: PropsWithChildren) {
                         </Link>
 
                         {navCategories.map((category) => (
-                            <div
-                                key={category.id}
-                                className="group relative"
-                            >
+                            <div key={category.id} className="group relative">
                                 <Link
                                     href={`/shop?category=${category.slug}`}
                                     className={`${navLink} ${
