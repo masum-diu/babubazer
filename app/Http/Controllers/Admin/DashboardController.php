@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Support\SalesFigures;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,7 +20,7 @@ class DashboardController extends Controller
                 'orders' => Order::count(),
                 'pending_orders' => Order::where('status', 'pending')->count(),
                 'customers' => User::where('is_admin', false)->count(),
-                'revenue' => (float) Order::whereIn('status', ['confirmed', 'shipped', 'delivered'])->sum('total'),
+                ...SalesFigures::totals(),
             ],
             'stockSummary' => InventoryController::summary(),
             'lowStock' => InventoryController::lowStockItems(),

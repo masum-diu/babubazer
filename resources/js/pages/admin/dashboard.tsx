@@ -35,6 +35,7 @@ export default function AdminDashboard({
         pending_orders: number;
         customers: number;
         revenue: number;
+        profit: number;
     };
     recentOrders: Array<{
         id: number;
@@ -70,11 +71,17 @@ export default function AdminDashboard({
             note: 'Registered',
         },
         {
-            label: 'Revenue',
+            label: 'Sales',
             value: formatBdt(stats.revenue),
             tone: 'from-sun to-[#f0a83a]',
-            note: 'Paid + COD',
+            note: 'Selling price × qty',
             dark: true,
+        },
+        {
+            label: 'Profit',
+            value: formatBdt(stats.profit),
+            tone: 'from-leaf to-[#2a6f7a]',
+            note: 'Sales − cost price',
         },
     ];
 
@@ -143,9 +150,7 @@ export default function AdminDashboard({
                     <div className="flex items-center gap-3">
                         <AlertTriangle className="h-5 w-5 text-coral-deep" />
                         <div>
-                            <h2 className="font-display text-2xl">
-                                Low stock
-                            </h2>
+                            <h2 className="font-display text-2xl">Low stock</h2>
                             <p className="text-sm text-ink-soft">
                                 {stockSummary.low} low · {stockSummary.out} out
                                 of stock

@@ -14,12 +14,14 @@ type DailySale = {
     date: string;
     orders_count: number;
     revenue: number | string;
+    profit: number | string;
 };
 
 type TopProduct = {
     product_name: string;
     quantity: number | string;
     revenue: number | string;
+    profit: number | string;
 };
 
 export default function SalesReport({
@@ -32,6 +34,9 @@ export default function SalesReport({
     summary: {
         orders: number;
         revenue: number;
+        cost: number;
+        profit: number;
+        items_missing_cost: number;
         items_sold: number;
         average_order: number;
     };
@@ -55,6 +60,16 @@ export default function SalesReport({
         {
             label: 'Sales revenue',
             value: formatBdt(summary.revenue),
+            icon: Wallet,
+        },
+        {
+            label: 'Cost of goods',
+            value: formatBdt(summary.cost),
+            icon: Wallet,
+        },
+        {
+            label: 'Profit',
+            value: formatBdt(summary.profit),
             icon: Wallet,
         },
         { label: 'Completed orders', value: summary.orders, icon: ShoppingBag },
@@ -115,9 +130,17 @@ export default function SalesReport({
             </section>
 
             <p className="mb-4 text-sm text-ink-soft">
-                Revenue includes confirmed, shipped, and delivered orders.
-                Pending and cancelled orders are excluded.
+                Revenue is selling price × quantity (delivery fees excluded) for
+                confirmed, shipped, and delivered orders. Profit is revenue
+                minus cost price.
             </p>
+            {summary.items_missing_cost > 0 && (
+                <p className="mb-4 rounded-2xl bg-sun/20 px-4 py-3 text-sm text-ink">
+                    {summary.items_missing_cost} sold item(s) have no cost
+                    price, so their cost counts as 0 and profit may be
+                    overstated. Set a cost price on those products.
+                </p>
+            )}
 
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {cards.map((card) => (
@@ -157,6 +180,9 @@ export default function SalesReport({
                                     <th className="px-5 py-3 text-right">
                                         Revenue
                                     </th>
+                                    <th className="px-5 py-3 text-right">
+                                        Profit
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -180,12 +206,15 @@ export default function SalesReport({
                                         <td className="px-5 py-3 text-right font-semibold text-leaf-deep">
                                             {formatBdt(sale.revenue)}
                                         </td>
+                                        <td className="px-5 py-3 text-right text-ink">
+                                            {formatBdt(sale.profit)}
+                                        </td>
                                     </tr>
                                 ))}
                                 {dailySales.length === 0 && (
                                     <tr>
                                         <td
-                                            colSpan={3}
+                                            colSpan={4}
                                             className="px-5 py-10 text-center text-ink-soft"
                                         >
                                             No completed sales in this date
@@ -218,7 +247,8 @@ export default function SalesReport({
                                         {product.product_name}
                                     </p>
                                     <p className="mt-0.5 text-xs text-ink-soft">
-                                        {product.quantity} sold
+                                        {product.quantity} sold · profit{' '}
+                                        {formatBdt(product.profit)}
                                     </p>
                                 </div>
                                 <p className="shrink-0 font-semibold text-leaf-deep">

@@ -243,7 +243,7 @@ export default function ProductShow({
                 </div>
             )}
 
-            <div className="relative overflow-hidden">
+            <div className="relative overflow-x-clip">
                 <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_8%,rgba(255,200,87,0.16),transparent_28%),radial-gradient(circle_at_88%_12%,rgba(31,138,112,0.12),transparent_30%)]" />
 
                 <div className="relative mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
@@ -514,6 +514,7 @@ export default function ProductShow({
                             )}
 
                             <form
+                                id="add-to-bag-form"
                                 onSubmit={(e) => {
                                     e.preventDefault();
                                     form.setData({
@@ -574,6 +575,23 @@ export default function ProductShow({
                                 </Link>
                             </form>
                         </div>
+                    </div>
+                </div>
+                {/* Mobile: price + add to bag stay in reach while scrolling */}
+                <div className="sticky bottom-0 z-30 border-t border-line bg-white/95 px-4 py-3 shadow-[0_-10px_30px_-18px_rgba(0,0,0,0.35)] backdrop-blur lg:hidden">
+                    <div className="mx-auto flex max-w-7xl items-center gap-3">
+                        <p className="min-w-0 font-display text-xl leading-tight text-leaf-deep">
+                            {formatBdt(product.price)}
+                        </p>
+                        <button
+                            type="submit"
+                            form="add-to-bag-form"
+                            disabled={availableStock < 1 || form.processing}
+                            className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-coral px-5 py-3 text-sm font-semibold text-white transition hover:bg-coral-deep disabled:opacity-40"
+                        >
+                            <ShoppingBag className="h-4 w-4" />
+                            {availableStock < 1 ? 'Out of stock' : 'Add to bag'}
+                        </button>
                     </div>
                 </div>
             </div>

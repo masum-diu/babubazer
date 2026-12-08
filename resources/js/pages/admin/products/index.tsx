@@ -14,6 +14,8 @@ import AdminLayout from '@/layouts/AdminLayout';
 type Product = {
     id: number;
     name: string;
+    sku?: string | null;
+    cost_price?: number | string | null;
     price: number | string;
     stock: number;
     category?: { name: string } | null;
@@ -101,8 +103,12 @@ export default function AdminProducts({
                                 <th className="px-4 py-3.5 font-medium">
                                     Name
                                 </th>
+                                <th className="px-4 py-3.5 font-medium">SKU</th>
                                 <th className="px-4 py-3.5 font-medium">
                                     Category
+                                </th>
+                                <th className="px-4 py-3.5 font-medium">
+                                    Cost
                                 </th>
                                 <th className="px-4 py-3.5 font-medium">
                                     Price
@@ -124,8 +130,16 @@ export default function AdminProducts({
                                     <td className="px-4 py-3.5 font-medium text-ink">
                                         {product.name}
                                     </td>
+                                    <td className="px-4 py-3.5 font-mono text-xs text-ink-soft">
+                                        {product.sku || '—'}
+                                    </td>
                                     <td className="px-4 py-3.5 text-ink-soft">
                                         {product.category?.name || '—'}
+                                    </td>
+                                    <td className="px-4 py-3.5 text-ink-soft">
+                                        {product.cost_price != null
+                                            ? formatBdt(product.cost_price)
+                                            : '—'}
                                     </td>
                                     <td className="px-4 py-3.5 text-leaf-deep">
                                         {formatBdt(product.price)}

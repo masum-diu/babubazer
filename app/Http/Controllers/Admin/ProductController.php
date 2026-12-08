@@ -21,12 +21,17 @@ class ProductController extends Controller
 {
     public function index(): Response
     {
+        $products = Product::query()
+            ->with('category:id,name')
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        // cost_price is hidden from the storefront; the admin list shows it.
+        $products->getCollection()->each->makeVisible('cost_price');
+
         return Inertia::render('admin/products/index', [
-            'products' => Product::query()
-                ->with('category:id,name')
-                ->latest()
-                ->paginate(15)
-                ->withQueryString(),
+            'products' => $products,
         ]);
     }
 

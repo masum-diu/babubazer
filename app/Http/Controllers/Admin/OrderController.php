@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\StockService;
 use App\Support\BusinessTime;
+use App\Support\SalesFigures;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -66,7 +67,7 @@ class OrderController extends Controller
                 'shipped' => Order::where('status', 'shipped')->count(),
                 'delivered' => Order::where('status', 'delivered')->count(),
                 'cancelled' => Order::where('status', 'cancelled')->count(),
-                'revenue' => (float) Order::whereIn('status', ['confirmed', 'shipped', 'delivered'])->sum('total'),
+                'revenue' => SalesFigures::totals()['revenue'],
             ],
             'orders' => $this->filteredQuery($request)
                 ->withCount('items')

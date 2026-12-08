@@ -127,6 +127,7 @@ export default function BulkProductUpload({
                             Optional columns
                         </h3>
                         <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+                            sku (auto-generated if empty), cost_price,
                             description, brand, age_range, compare_at_price,
                             image_url, is_featured, is_active
                         </p>

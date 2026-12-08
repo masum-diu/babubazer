@@ -34,6 +34,8 @@ class BulkProductController extends Controller
         'size',
         'variant_stock',
         'color_image_url',
+        'sku',
+        'cost_price',
     ];
 
     public function index(Request $request): Response
@@ -51,10 +53,10 @@ class BulkProductController extends Controller
         $headers = [...self::REQUIRED_HEADERS, ...self::OPTIONAL_HEADERS];
         $category = Category::query()->value('slug') ?? '';
         $samples = [
-            ['Soft Baby Blanket', $category, '850', 'Soft cotton blanket', 'BabuuBazaar', '0-12 months', '', '1000', '', 'false', 'true', 'blanket', 'Cream', '#f5e6c8', 'Small', '8', ''],
-            ['Soft Baby Blanket', $category, '850', 'Soft cotton blanket', 'BabuuBazaar', '0-12 months', '', '1000', '', 'false', 'true', 'blanket', 'Cream', '#f5e6c8', 'Large', '6', ''],
-            ['Soft Baby Blanket', $category, '850', 'Soft cotton blanket', 'BabuuBazaar', '0-12 months', '', '1000', '', 'false', 'true', 'blanket', 'Blue', '#7db5e8', 'Small', '5', ''],
-            ['Soft Baby Blanket', $category, '850', 'Soft cotton blanket', 'BabuuBazaar', '0-12 months', '', '1000', '', 'false', 'true', 'blanket', 'Blue', '#7db5e8', 'Large', '4', ''],
+            ['Soft Baby Blanket', $category, '850', 'Soft cotton blanket', 'BabuuBazaar', '0-12 months', '', '1000', '', 'false', 'true', 'blanket', 'Cream', '#f5e6c8', 'Small', '8', '', 'BLANKET-001', '500'],
+            ['Soft Baby Blanket', $category, '850', 'Soft cotton blanket', 'BabuuBazaar', '0-12 months', '', '1000', '', 'false', 'true', 'blanket', 'Cream', '#f5e6c8', 'Large', '6', '', 'BLANKET-001', '500'],
+            ['Soft Baby Blanket', $category, '850', 'Soft cotton blanket', 'BabuuBazaar', '0-12 months', '', '1000', '', 'false', 'true', 'blanket', 'Blue', '#7db5e8', 'Small', '5', '', 'BLANKET-001', '500'],
+            ['Soft Baby Blanket', $category, '850', 'Soft cotton blanket', 'BabuuBazaar', '0-12 months', '', '1000', '', 'false', 'true', 'blanket', 'Blue', '#7db5e8', 'Large', '4', '', 'BLANKET-001', '500'],
         ];
 
         return response()->streamDownload(function () use ($headers, $samples): void {
@@ -137,6 +139,8 @@ class BulkProductController extends Controller
                     'name' => $row['name'],
                     'slug' => $slug,
                     'description' => $row['description'] ?: null,
+                    'sku' => $row['sku'] ?: null,
+                    'cost_price' => $row['cost_price'],
                     'brand' => $row['brand'] ?: null,
                     'age_range' => $row['age_range'] ?: null,
                     'price' => $row['price'],
@@ -294,6 +298,8 @@ class BulkProductController extends Controller
                 'color_hex' => $record['color_hex'] ?? '',
                 'size' => $record['size'] ?? '',
                 'color_image_url' => $record['color_image_url'] ?? '',
+                'sku' => $record['sku'] ?? '',
+                'cost_price' => ($record['cost_price'] ?? '') !== '' ? $record['cost_price'] : null,
             ];
             $hasVariant = $input['color'] !== '' || $input['size'] !== '';
             $stock = $input['variant_stock'] !== '' ? $input['variant_stock'] : $input['stock'];
@@ -307,6 +313,8 @@ class BulkProductController extends Controller
                 'brand' => ['nullable', 'string', 'max:100'],
                 'age_range' => ['nullable', 'string', 'max:50'],
                 'compare_at_price' => ['nullable', 'numeric', 'min:0'],
+                'cost_price' => ['nullable', 'numeric', 'min:0'],
+                'sku' => ['nullable', 'string', 'max:50', 'unique:products,sku'],
                 'image_url' => [
                     'nullable',
                     'url',
@@ -349,6 +357,8 @@ class BulkProductController extends Controller
                 'brand' => $input['brand'],
                 'age_range' => $input['age_range'],
                 'compare_at_price' => $input['compare_at_price'],
+                'sku' => $input['sku'],
+                'cost_price' => $input['cost_price'],
                 'is_featured' => $this->toBoolean($input['is_featured']),
                 'is_active' => $this->toBoolean($input['is_active']),
                 'product_key' => $input['product_key'],
@@ -361,9 +371,17 @@ class BulkProductController extends Controller
         }
 
         $groups = [];
+        $skuOwners = [];
         foreach ($rows as $index => $row) {
             $groupKey = $row['group_key'];
             $combination = Str::lower($row['color']).'|'.Str::lower($row['size']);
+
+            if ($row['sku'] !== '') {
+                $skuOwners[Str::lower($row['sku'])] ??= $groupKey;
+                if ($skuOwners[Str::lower($row['sku'])] !== $groupKey) {
+                    $rows[$index]['errors'][] = 'This SKU is used by another product in the file.';
+                }
+            }
 
             if (! isset($groups[$groupKey])) {
                 $groups[$groupKey] = [
@@ -376,6 +394,7 @@ class BulkProductController extends Controller
                 foreach ([
                     'name', 'category_id', 'price', 'description', 'brand',
                     'age_range', 'compare_at_price', 'image_url', 'is_featured', 'is_active',
+                    'sku', 'cost_price',
                 ] as $field) {
                     if ($groups[$groupKey]['first'][$field] !== $row[$field]) {
                         $rows[$index]['errors'][] = "Product details must match across rows with the same product key ({$field}).";

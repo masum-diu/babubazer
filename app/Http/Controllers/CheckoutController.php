@@ -115,6 +115,7 @@ class CheckoutController extends Controller
                     'color_name' => $line['color']['name'] ?? null,
                     'size_name' => $line['size']['name'] ?? null,
                     'unit_price' => $line['product']['price'],
+                    'cost_price' => \App\Models\Product::whereKey($line['product']['id'])->value('cost_price'),
                     'quantity' => $line['quantity'],
                     'line_total' => $line['line_total'],
                 ]);
